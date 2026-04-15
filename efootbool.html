@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>eFootball Hub - Master Tactical Network</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-deep: #050505;
+            --surface: #111111;
+            --surface-glass: rgba(17, 17, 17, 0.85);
+            --cyan: #00f3ff;
+            --cyan-glow: rgba(0, 243, 255, 0.4);
+            --magenta: #ff007f;
+            --magenta-glow: rgba(255, 0, 127, 0.4);
+            --gold: #fbbf24;
+            --success: #10b981;
+            --danger: #ef4444;
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(rgba(0,243,255,0.02) 1px, transparent 1px);
+            background-size: 40px 40px, 100% 100%;
+            min-height: 100vh;
+            display: flex; flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* --- Header & Tabs --- */
+        .header { text-align: center; padding: 20px 15px 10px; z-index: 10; position: relative; }
+        .header h1 { font-size: 1.8rem; font-weight: 900; letter-spacing: 2px; text-shadow: 0 0 20px var(--cyan-glow); background: linear-gradient(90deg, #fff, var(--cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .main-tabs { display: flex; justify-content: center; padding: 15px; z-index: 10; position: relative; }
+        .tab-wrapper { background: rgba(255,255,255,0.05); border-radius: 30px; padding: 5px; display: flex; width: 100%; max-width: 400px; border: 1px solid rgba(255,255,255,0.1); }
+        .main-tab { flex: 1; padding: 10px; text-align: center; font-weight: 800; font-size: 0.9rem; border-radius: 25px; border: none; background: transparent; color: var(--text-dim); cursor: pointer; transition: 0.4s; }
+        .main-tab.active-ps { background: var(--cyan); color: #000; box-shadow: 0 0 20px var(--cyan-glow); }
+        .main-tab.active-tac { background: var(--magenta); color: #fff; box-shadow: 0 0 20px var(--magenta-glow); }
+
+        .sub-menu { display: flex; gap: 8px; overflow-x: auto; padding: 5px 15px 15px; scrollbar-width: none; z-index: 10; position: relative; }
+        .sub-menu::-webkit-scrollbar { display: none; }
+        .sub-btn { background: #1e1e1e; border: 1px solid #333; color: var(--text-dim); padding: 8px 16px; border-radius: 20px; font-weight: 700; font-size: 0.85rem; white-space: nowrap; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 6px; }
+        .sub-btn.active { background: rgba(0,243,255,0.1); border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 10px var(--cyan-glow); }
+
+        /* --- Network Grid --- */
+        .network-container { 
+            position: relative; width: 100%; flex-grow: 1; 
+            min-height: 420px; 
+            display: flex; justify-content: center; align-items: center; margin-bottom: 20px; 
+        }
+
+        #network-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+        
+        /* ترفيع الخطوط على الموبايل */
+        .net-line { stroke-width: 1.2px; stroke-dasharray: 6,6; animation: moveDash 15s linear infinite; transition: 0.5s; }
+        @keyframes moveDash { to { stroke-dashoffset: -1000; } }
+
+        .node { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); background: var(--surface); border: 1.5px solid; animation: float 5s ease-in-out infinite; }
+        @keyframes float { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, -55%); } }
+        
+        /* --- مقاسات الموبايل (افتراضية و أنيقة) --- */
+        .node-center { 
+            top: 50%; left: 50%; 
+            width: 60px; height: 60px; 
+            font-size: 1.4rem; z-index: 5; background: #000; box-shadow: inset 0 0 15px rgba(255,255,255,0.1); 
+        }
+        .node-child { 
+            width: 45px; height: 45px; 
+            font-size: 1rem; z-index: 10; border-color: #333; color: var(--text-dim); 
+        }
+        .node-label { 
+            position: absolute; top: calc(100% + 6px); 
+            width: max-content; max-width: 85px; 
+            text-align: center; font-size: 0.65rem; line-height: 1.3; font-weight: 800; color: #e2e8f0; background: rgba(0,0,0,0.85); padding: 4px 6px; border-radius: 6px; border: 1px solid #333; pointer-events: none; transition: 0.3s; 
+        }
+        
+        /* Interactive States */
+        .node-child.ps-node:hover, .node-child.ps-node.selected { border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 15px var(--cyan-glow); transform: translate(-50%, -50%) scale(1.15); z-index: 15; background: #000; }
+        .node-child.tac-node:hover, .node-child.tac-node.selected { border-color: var(--magenta); color: var(--magenta); box-shadow: 0 0 15px var(--magenta-glow); transform: translate(-50%, -50%) scale(1.15); z-index: 15; background: #000; }
+        .node-child:hover .node-label, .node-child.selected .node-label { border-color: inherit; color: #fff; }
+
+        /* --- مقاسات الكمبيوتر والتابلت (الشاشات الأكبر من 768px) --- */
+        @media (min-width: 768px) {
+            .network-container { min-height: 550px; }
+            .header h1 { font-size: 2.2rem; }
+            .main-tab { font-size: 1rem; padding: 12px; }
+            .sub-btn { font-size: 0.95rem; padding: 10px 20px; }
+            
+            .net-line { stroke-width: 2px; stroke-dasharray: 8,8; }
+            .node { border-width: 2px; }
+            .node-center { width: 90px; height: 90px; font-size: 2.2rem; }
+            .node-child { width: 65px; height: 65px; font-size: 1.3rem; }
+            .node-label { font-size: 0.85rem; max-width: 120px; top: calc(100% + 10px); padding: 5px 10px; }
+        }
+
+        /* --- HUD (Smart Detail Panel) --- */
+        .hud-wrapper { padding: 0 15px 30px; z-index: 20; position: relative; max-width: 800px; margin: 0 auto; }
+        .hud-card { background: var(--surface-glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 20px; box-shadow: 0 15px 50px rgba(0,0,0,0.9); display: none; animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .hud-card.active { display: block; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        .hud-header { display: flex; align-items: center; gap: 12px; margin-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 15px; }
+        .hud-icon { width: 45px; height: 45px; border-radius: 12px; display: flex; justify-content: center; align-items: center; font-size: 1.3rem; flex-shrink: 0; }
+        .hud-title h3 { font-size: 1.1rem; font-weight: 900; color: #fff; margin-bottom: 3px; }
+        .hud-title span { font-size: 0.8rem; font-weight: 700; color: var(--gold); }
+        .hud-desc { font-size: 0.95rem; line-height: 1.6; font-weight: 600; color: #e2e8f0; margin-bottom: 20px; }
+
+        .hud-synergy { background: rgba(251, 191, 36, 0.1); border-right: 4px solid var(--gold); padding: 12px; border-radius: 10px; font-weight: 700; font-size: 0.85rem; display: flex; align-items: flex-start; gap: 10px; }
+        .hud-synergy span { color: #fff; display: block; margin-top: 2px;}
+
+        .tactic-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 15px; }
+        .tactic-box { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: 10px; padding: 12px; }
+        .tactic-box-title { font-size: 0.85rem; font-weight: 900; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+        .t-pros .tactic-box-title { color: var(--success); }
+        .t-cons .tactic-box-title { color: var(--danger); }
+        .t-roles .tactic-box-title { color: var(--cyan); }
+        .t-3atb { background: rgba(16, 185, 129, 0.05); border-color: rgba(16, 185, 129, 0.2); }
+        .t-3atb-bad { background: rgba(239, 68, 68, 0.05); border-color: rgba(239, 68, 68, 0.2); }
+        
+        .tactic-box ul { padding-right: 20px; font-size: 0.85rem; color: #cbd5e1; line-height: 1.5; }
+        .tactic-box ul li { margin-bottom: 5px; }
+        .t-roles-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .role-tag { background: rgba(0,243,255,0.1); border: 1px solid rgba(0,243,255,0.3); color: #fff; font-size: 0.75rem; padding: 4px 8px; border-radius: 6px; font-weight: 700; }
+
+        @media (min-width: 600px) {
+            .tactic-grid { grid-template-columns: 1fr 1fr; }
+            .t-roles { grid-column: 1 / -1; }
+            .hud-title h3 { font-size: 1.3rem; }
+            .hud-desc { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <h1>eFOOTBALL <i class="fa-solid fa-network-wired" style="color:var(--cyan)"></i></h1>
+    </header>
+
+    <div class="main-tabs">
+        <div class="tab-wrapper">
+            <button class="main-tab active-ps" onclick="switchMainMode('playstyles')">شبكة الأساليب</button>
+            <button class="main-tab" onclick="switchMainMode('tactics')">شبكة التكتيكات</button>
+        </div>
+    </div>
+
+    <div class="sub-menu" id="sub-menu"></div>
+
+    <div class="network-container" id="net-container">
+        <svg id="network-svg"></svg>
+        <div id="nodes-container"></div>
+    </div>
+
+    <div class="hud-wrapper">
+        <div class="hud-card" id="hud"></div>
+    </div>
+
+    <script>
+        const db = {
+            playstyles: {
+                atk: { id: 'atk', name: 'الهجوم', icon: 'fa-bolt', nodes: [
+                    { ar: 'قناص الأهداف', en: 'Goal Poacher', pos: 'CF / SS', icon: 'fa-crosshairs', desc: 'يتحرك بذكاء خلف المدافعين لإنهاء الفرص بسرعة ودقة عالية.', syn: 'Hole Player, Prolific Winger' },
+                    { ar: 'ثعلب الصندوق', en: 'Fox in the Box', pos: 'CF', icon: 'fa-box', desc: 'يتمركز داخل منطقة الجزاء فقط لإنهاء الهجمات القريبة.', syn: 'Cross Specialist, Roaming Flank' },
+                    { ar: 'مهاجم متأخر', en: 'Deep Lying Forward', pos: 'CF / SS', icon: 'fa-arrow-turn-down', desc: 'ينسحب للخلف لربط اللعب وصناعة المساحات للأجنحة.', syn: 'Goal Poacher, Hole Player' },
+                    { ar: 'لاعب محطة', en: 'Target Man', pos: 'CF', icon: 'fa-anchor', desc: 'قوي بدنيًا، يستلم الكرات العالية وظهره للمرمى ويمهدها.', syn: 'Goal Poacher, Prolific Winger' },
+                    { ar: 'عداء وهمي', en: 'Dummy Runner', pos: 'CF / SS / AMF', icon: 'fa-ghost', desc: 'يتحرك بدون كرة لسحب المدافعين وتفريغ مساحات.', syn: 'Fox in the Box, Hole Player' }
+                ]},
+                mid: { id: 'mid', name: 'الوسط', icon: 'fa-brain', nodes: [
+                    { ar: 'لاعب منطلق', en: 'Hole Player', pos: 'AMF / CMF / SS', icon: 'fa-rocket', desc: 'يندفع للمساحات الخالية ويخترق منطقة الجزاء للتسجيل.', syn: 'Deep Lying Forward, Target Man' },
+                    { ar: 'صندوق إلى صندوق', en: 'Box-to-Box', pos: 'CMF / DMF', icon: 'fa-battery-full', desc: 'طاقة جبارة ليغطي الملعب هجوميًا ودفاعيًا طوال الـ 90 دقيقة.', syn: 'Anchor Man, Orchestrator' },
+                    { ar: 'مايسترو', en: 'Orchestrator', pos: 'CMF / DMF', icon: 'fa-music', desc: 'يتمركز في العمق للتحكم في إيقاع اللعب بتمريرات دقيقة.', syn: 'Build Up, Box-to-Box' },
+                    { ar: 'صانع كلاسيكي', en: 'Classic No.10', pos: 'AMF / CMF', icon: 'fa-hat-wizard', desc: 'يستلم ويسلم بمهارة عالية، وأصبح يشارك هجوميًا أكثر.', syn: 'Goal Poacher, Dummy Runner' },
+                    { ar: 'صانع مبدع', en: 'Creative Playmaker', pos: 'AMF / SS', icon: 'fa-lightbulb', desc: 'يتواجد في مساحات خالية لاستلام الكرة وصناعة الفرص.', syn: 'Goal Poacher, Offensive Full-back' },
+                    { ar: 'لاعب ارتكاز', en: 'Anchor Man', pos: 'DMF', icon: 'fa-shield-halved', desc: 'الدرع الواقي للدفاع، يبقى في الخلف لكسر المرتدات.', syn: 'Box-to-Box, Destroyer' }
+                ]},
+                wing: { id: 'wing', name: 'الأطراف', icon: 'fa-arrows-left-right', nodes: [
+                    { ar: 'جناح هداف', en: 'Prolific Winger', pos: 'RWF / LWF', icon: 'fa-fighter-jet', desc: 'جناح سريع ينطلق على الخط ثم يقطع للداخل للتسجيل.', syn: 'Cross Specialist, Creative Playmaker' },
+                    { ar: 'جناح متجول', en: 'Roaming Flank', pos: 'RWF/LWF/RMF/LMF', icon: 'fa-route', desc: 'يترك الخط ويدخل للعمق للمشاركة في صناعة اللعب.', syn: 'Offensive Full-back, Fox in the Box' },
+                    { ar: 'متخصص عرضيات', en: 'Cross Specialist', pos: 'RWF/LWF/RMF/LMF', icon: 'fa-share-nodes', desc: 'يلتزم بخط التماس لإرسال عرضيات مقوسة ومتقنة.', syn: 'Target Man, Fox in the Box' },
+                    { ar: 'ظهير هجومي', en: 'Offensive Full-back', pos: 'RB / LB', icon: 'fa-forward-fast', desc: 'يتقدم دائمًا لدعم الهجوم وتوفير زيادة عددية.', syn: 'Roaming Flank, Orchestrator' },
+                    { ar: 'ظهير دفاعي', en: 'Defensive Full-back', pos: 'RB / LB', icon: 'fa-lock', desc: 'يلتزم بالبقاء في الخلف لتأمين الدفاع.', syn: 'Prolific Winger, Destroyer' }
+                ]},
+                def: { id: 'def', name: 'الدفاع', icon: 'fa-shield-halved', nodes: [
+                    { ar: 'مدمر الهجمات', en: 'Destroyer', pos: 'CB / DMF', icon: 'fa-gavel', desc: 'يندفع بقوة لافتكاك الكرة من الخصم قبل منطقة الجزاء.', syn: 'Build Up, Anchor Man' },
+                    { ar: 'بناء اللعب', en: 'Build Up', pos: 'CB / DMF', icon: 'fa-cubes', desc: 'يتراجع للخلف لاستلام الكرة وبدء الهجمات بهدوء.', syn: 'Orchestrator, Destroyer' },
+                    { ar: 'مدافع متقدم', en: 'Extra Frontman', pos: 'CB', icon: 'fa-angles-up', desc: 'يصعد للأمام لدعم الهجوم عند الاستحواذ بجرأة.', syn: 'Anchor Man (لتغطية مكانه)' }
+                ]},
+                gk: { id: 'gk', name: 'الحراسة', icon: 'fa-hands', nodes: [
+                    { ar: 'حارس هجومي', en: 'Offensive GK', pos: 'GK', icon: 'fa-person-running', desc: 'يخرج من منطقته لقطع الكرات الطويلة وتغطية ظهر الدفاع.', syn: 'Quick Counter, Possession' },
+                    { ar: 'حارس دفاعي', en: 'Defensive GK', pos: 'GK', icon: 'fa-hand-paper', desc: 'يفضل البقاء على خط المرمى، رد فعله سريع للتصدي.', syn: 'Long Ball Counter, Out Wide' }
+                ]}
+            },
+            tactics: {
+                main: { id: 'tac', name: 'التكتيكات', icon: 'fa-chess', nodes: [
+                    { 
+                        ar: 'استحواذ', en: 'Possession', icon: 'fa-arrows-spin',
+                        desc: 'تمريرات قصيرة، الحفاظ على الكرة، لخلخلة دفاع الخصم.',
+                        pros: ['تحكم كامل في رتم المباراة', 'إرهاق الخصم بدنياً ونفسياً'],
+                        cons: ['بطء في التحول الهجومي', 'عرضة للمرتدات القاتلة'],
+                        atb3: { viable: true, text: 'ممتاز. الزيادة في الوسط بتساعدك تسيطر بالطول والعرض.' },
+                        roles: ['Deep Lying Forward', 'Orchestrator', 'Build Up']
+                    },
+                    { 
+                        ar: 'مرتد سريع', en: 'Quick Counter', icon: 'fa-bolt-lightning',
+                        desc: 'ضغط عالي شرس، وسرعة قصوى في التحول الهجومي لاختراق العمق.',
+                        pros: ['أسلوب فتاك ومدمر', 'اللعيبة بتتحرك للعمق تلقائياً'],
+                        cons: ['خط الدفاع متقدم جداً', 'استنزاف لطاقة اللاعبين'],
+                        atb3: { viable: false, text: 'خطر! خط الدفاع المتقدم مع 3 ورا بس هيخليك شارع.' },
+                        roles: ['Goal Poacher', 'Hole Player', 'Destroyer']
+                    },
+                    { 
+                        ar: 'مرتد طويل', en: 'Long Ball Counter', icon: 'fa-paper-plane',
+                        desc: 'دفاع متأخر، مع إرسال تمريرات طولية في ظهر الخصم للتحول.',
+                        pros: ['صلابة دفاعية خارقة', 'لا يُضرب بالبينيات بسهولة'],
+                        cons: ['انعزال المهاجمين احياناً', 'بيسيب الخصم يستحوذ براحته'],
+                        atb3: { viable: true, text: 'أفضل تكتيك ينفع معاه 3 دفاع! الكتلة هتكون صلبة.' },
+                        roles: ['Target Man', 'Goal Poacher', 'Defensive Full-back']
+                    },
+                    { 
+                        ar: 'أطراف', en: 'Out Wide', icon: 'fa-arrows-left-right-to-line',
+                        desc: 'توسيع الملعب، والاعتماد المطلق على الأجنحة والعرضيات.',
+                        pros: ['بيفك أي تكتل دفاعي', 'مثالي لو عندك مهاجمين رأسياتهم قوية'],
+                        cons: ['اللعب بيكون متوقع', 'ضعف التواجد في العمق الهجومي'],
+                        atb3: { viable: false, text: 'صعب. هتحتاج RMF/LMF لياقتهم 99 عشان يغطوا الخط.' },
+                        roles: ['Fox in the Box', 'Cross Specialist', 'Offensive Full-back']
+                    },
+                    { 
+                        ar: 'كرات طويلة', en: 'Long Ball', icon: 'fa-rocket',
+                        desc: 'تخطي الوسط بكرات عالية من الدفاع للمهاجمين.',
+                        pros: ['تجنب الأخطاء في خط الوسط', 'مفاجئ للخصم في التحولات'],
+                        cons: ['نسبة نجاح التمريرات بتكون ضعيفة', 'بيعتمد على الحظ'],
+                        atb3: { viable: true, text: 'مقبول، مش هتحتاج تبني اللعب من تحت، هتشتت فوراً.' },
+                        roles: ['Target Man', 'Hole Player', 'Extra Frontman']
+                    }
+                ]}
+            }
+        };
+
+        let currentMode = 'playstyles';
+        let currentSubCategory = 'atk';
+        let resizeTimer;
+
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => { drawNetwork(currentMode, currentSubCategory); }, 200);
+        });
+
+        function switchMainMode(mode) {
+            currentMode = mode;
+            const tabs = document.querySelectorAll('.main-tab');
+            if(mode === 'playstyles') {
+                tabs[0].className = 'main-tab active-ps';
+                tabs[1].className = 'main-tab';
+                document.getElementById('sub-menu').style.display = 'flex';
+                buildPlaystylesMenu();
+            } else {
+                tabs[0].className = 'main-tab';
+                tabs[1].className = 'main-tab active-tac';
+                document.getElementById('sub-menu').style.display = 'none';
+                currentSubCategory = 'main';
+                drawNetwork('tactics', 'main');
+            }
+            document.getElementById('hud').classList.remove('active');
+        }
+
+        function buildPlaystylesMenu() {
+            const subMenu = document.getElementById('sub-menu');
+            subMenu.innerHTML = '';
+            const keys = Object.keys(db.playstyles);
+            keys.forEach((key, index) => {
+                const item = db.playstyles[key];
+                const btn = document.createElement('button');
+                btn.className = `sub-btn ${index === 0 ? 'active' : ''}`;
+                btn.innerHTML = `<i class="fa-solid ${item.icon}"></i> ${item.name}`;
+                btn.onclick = () => {
+                    document.querySelectorAll('.sub-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentSubCategory = key;
+                    drawNetwork('playstyles', key);
+                    document.getElementById('hud').classList.remove('active');
+                };
+                subMenu.appendChild(btn);
+            });
+            drawNetwork('playstyles', keys[0]);
+            subMenu.scrollTo({left: 0, behavior: 'smooth'});
+        }
+
+        function drawNetwork(mode, categoryKey) {
+            const data = db[mode][categoryKey];
+            const nodesContainer = document.getElementById('nodes-container');
+            const svg = document.getElementById('network-svg');
+            
+            nodesContainer.innerHTML = '';
+            svg.innerHTML = '';
+
+            const centerColor = mode === 'playstyles' ? 'var(--cyan)' : 'var(--magenta)';
+            const centerShadow = mode === 'playstyles' ? 'var(--cyan-glow)' : 'var(--magenta-glow)';
+            
+            nodesContainer.innerHTML += `
+                <div class="node node-center" style="border-color:${centerColor}; color:${centerColor}; box-shadow: 0 0 25px ${centerShadow}">
+                    <i class="fa-solid ${data.icon}"></i>
+                </div>`;
+
+            const count = data.nodes.length;
+            const isMobile = window.innerWidth < 768;
+            
+            // تصغير نصف القطر (النسبة المئوية) في الموبايل عشان مفيش حاجة تلمس حواف الشاشة
+            const radiusX = isMobile ? 32 : 30; 
+            const radiusY = isMobile ? 36 : 32;
+
+            data.nodes.forEach((node, index) => {
+                const angle = (index / count) * (2 * Math.PI) - (Math.PI / 2);
+                const left = 50 + Math.cos(angle) * radiusX;
+                const top = 50 + Math.sin(angle) * radiusY;
+                const delay = index * 0.15;
+
+                svg.innerHTML += `<line class="net-line" x1="50%" y1="50%" x2="${left}%" y2="${top}%" stroke="${centerColor}" opacity="0.4"/>`;
+
+                const nodeClass = mode === 'playstyles' ? 'ps-node' : 'tac-node';
+                nodesContainer.innerHTML += `
+                    <div class="node node-child ${nodeClass}" style="left:${left}%; top:${top}%; animation-delay:${delay}s;" onclick="showHud(${index}, '${mode}', '${categoryKey}', this)">
+                        <i class="fa-solid ${node.icon}"></i>
+                        <div class="node-label">${node.ar}</div>
+                    </div>`;
+            });
+        }
+
+        function showHud(index, mode, categoryKey, nodeElement) {
+            document.querySelectorAll('.node-child').forEach(n => n.classList.remove('selected'));
+            nodeElement.classList.add('selected');
+
+            const item = db[mode][categoryKey].nodes[index];
+            const hud = document.getElementById('hud');
+            let htmlContent = '';
+
+            if (mode === 'playstyles') {
+                htmlContent = `
+                    <div class="hud-header">
+                        <div class="hud-icon" style="background:rgba(0,243,255,0.1); color:var(--cyan); border:1px solid var(--cyan)">
+                            <i class="fa-solid ${item.icon}"></i>
+                        </div>
+                        <div class="hud-title">
+                            <h3>${item.ar} (${item.en})</h3>
+                            <span>المراكز: ${item.pos}</span>
+                        </div>
+                    </div>
+                    <p class="hud-desc">${item.desc}</p>
+                    <div class="hud-synergy">
+                        <i class="fa-solid fa-link" style="margin-top:4px;"></i>
+                        <div>
+                            <div style="color:var(--gold); font-size:0.75rem;">أفضل انسجام (Synergy):</div>
+                            <span>${item.syn}</span>
+                        </div>
+                    </div>
+                `;
+            } else {
+                let prosHtml = item.pros.map(p => `<li><i class="fa-solid fa-check" style="color:var(--success); margin-left:5px; font-size:0.75rem;"></i>${p}</li>`).join('');
+                let consHtml = item.cons.map(c => `<li><i class="fa-solid fa-xmark" style="color:var(--danger); margin-left:5px; font-size:0.75rem;"></i>${c}</li>`).join('');
+                let rolesHtml = item.roles.map(r => `<span class="role-tag">${r}</span>`).join('');
+                let atbClass = item.atb3.viable ? 't-3atb' : 't-3atb-bad';
+                let atbIcon = item.atb3.viable ? 'fa-shield-check' : 'fa-triangle-exclamation';
+                let atbColor = item.atb3.viable ? 'var(--success)' : 'var(--danger)';
+
+                htmlContent = `
+                    <div class="hud-header" style="border-bottom-color: rgba(255,0,127,0.3);">
+                        <div class="hud-icon" style="background:rgba(255,0,127,0.1); color:var(--magenta); border:1px solid var(--magenta)">
+                            <i class="fa-solid ${item.icon}"></i>
+                        </div>
+                        <div class="hud-title">
+                            <h3 style="color:var(--magenta)">${item.ar}</h3>
+                            <span style="color:#fff">${item.en}</span>
+                        </div>
+                    </div>
+                    <p class="hud-desc" style="border-right: 3px solid var(--magenta); padding-right:10px; background: rgba(255,255,255,0.02); padding: 10px;">${item.desc}</p>
+                    
+                    <div class="tactic-grid">
+                        <div class="tactic-box t-pros">
+                            <div class="tactic-box-title"><i class="fa-solid fa-arrow-trend-up"></i> المميزات (Pros)</div>
+                            <ul>${prosHtml}</ul>
+                        </div>
+                        <div class="tactic-box t-cons">
+                            <div class="tactic-box-title"><i class="fa-solid fa-arrow-trend-down"></i> السلبيات (Cons)</div>
+                            <ul>${consHtml}</ul>
+                        </div>
+                        <div class="tactic-box ${atbClass}" style="grid-column: 1 / -1;">
+                            <div class="tactic-box-title" style="color:${atbColor}"><i class="fa-solid ${atbIcon}"></i> هل ينفع 3 دفاع؟ (3 ATB)</div>
+                            <p style="font-size:0.85rem; color:#e2e8f0; margin-top:5px;">${item.atb3.text}</p>
+                        </div>
+                        <div class="tactic-box t-roles">
+                            <div class="tactic-box-title"><i class="fa-solid fa-users-gear"></i> المراكز المفضلة</div>
+                            <div class="t-roles-tags">${rolesHtml}</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            hud.innerHTML = htmlContent;
+            hud.classList.remove('active');
+            void hud.offsetWidth; 
+            hud.classList.add('active');
+
+            if(window.innerWidth <= 768) {
+                setTimeout(() => { hud.scrollIntoView({behavior: "smooth", block: "nearest"}); }, 100);
+            }
+        }
+
+        window.onload = () => switchMainMode('playstyles');
+
+    </script>
+</body>
+</html>
